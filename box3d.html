@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skaker box 3D test</title>
+<style>
+html,body{margin:0;background:#08070a;color:#f7f2ea;font-family:system-ui,sans-serif}
+#wrap{position:relative;width:100%;height:420px}
+canvas{display:block;width:100%;height:100%}
+#picks{display:flex;gap:8px;justify-content:center;padding:6px 0 14px}
+button{flex:1;max-width:96px;background:#0e0d11;color:#f7f2ea;border:1px solid #2a2630;border-radius:12px;padding:10px 6px;font-size:15px;font-weight:800;cursor:pointer}
+button.on{border-color:#ff5a1f;box-shadow:0 0 0 1px #ff5a1f,0 10px 24px #ff5a1f33}
+button small{display:block;font-size:9px;opacity:.5;font-weight:600;margin-top:2px}
+#hint{text-align:center;font-size:10px;opacity:.4;padding-bottom:8px}
+</style>
+</head>
+<body>
+<div id="wrap"></div>
+<div id="picks">
+  <button data-n="1">1<small>كيس</small></button>
+  <button data-n="3">3<small>أكياس</small></button>
+  <button data-n="10">10<small>أكياس</small></button>
+</div>
+<div id="hint">iframe inside Easy Orders · postMessage ready</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+(function(){
+  var wrap=document.getElementById('wrap');
+  var W=wrap.clientWidth||360, H=wrap.clientHeight||420;
+  var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setSize(W,H);
+  wrap.appendChild(renderer.domElement);
+
+  var scene=new THREE.Scene();
+  var cam=new THREE.PerspectiveCamera(38,W/H,0.1,100);
+  cam.position.set(3.1,2.5,4.3); cam.lookAt(0,0.5,0);
+
+  scene.add(new THREE.AmbientLight(0xffffff,0.55));
+  var d1=new THREE.DirectionalLight(0xff6a1a,1.5); d1.position.set(3,5,4); scene.add(d1);
+  var d2=new THREE.DirectionalLight(0xff2d6f,1.1); d2.position.set(-4,2,-3); scene.add(d2);
+  var p1=new THREE.PointLight(0xff5a1f,1.2,12); p1.position.set(0,1.2,0); scene.add(p1);
+
+  var black=new THREE.MeshStandardMaterial({color:0x0c0b0e,roughness:0.55,metalness:0.35});
+  var pink=new THREE.MeshStandardMaterial({color:0xff2d6f,roughness:0.4,metalness:0.2,emissive:0x4a0a20});
+  var orange=new THREE.MeshStandardMaterial({color:0xff5a1f,roughness:0.4,metalness:0.2,emissive:0x3a1200});
+
+  var group=new THREE.Group(); scene.add(group);
+
+  var boxW=1.3, boxH=0.95, boxD=1.0;
+  var body=new THREE.Mesh(new THREE.BoxGeometry(boxW,boxH,boxD),black);
+  body.position.y=boxH/2; group.add(body);
+
+  var rim=new THREE.Mesh(new THREE.BoxGeometry(boxW*1.02,0.06,boxD*1.02),orange);
+  rim.position.y=boxH; group.add(rim);
+
+  var lid=new THREE.Group();
+  var lidMesh=new THREE.Mesh(new THREE.BoxGeometry(boxW*1.03,0.12,boxD*1.03),black);
+  lid.add(lidMesh);
+  var t1=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.14,boxD*1.05),pink); lid.add(t1);
+  var t2=new THREE.Mesh(new THREE.BoxGeometry(boxW*1.05,0.14,0.14),pink); lid.add(t2);
+  lid.position.set(0,boxH+0.08,0);
+  group.add(lid);
+
+  var glow=new THREE.Mesh(new THREE.PlaneGeometry(boxW*0.92,boxD*0.92),
+    new THREE.MeshBasicMaterial({color:0xff5a1f,transparent:true,opacity:0}));
+  glow.rotation.x=-Math.PI/2; glow.position.y=boxH-0.01; group.add(glow);
+
+  var bags=[]; var bagGeo=new THREE.BoxGeometry(0.3,0.42,0.14);
+  var bagMat=new THREE.MeshStandardMaterial({color:0xd8461a,roughness:0.6,emissive:0x2a0a00});
+  for(var i=0;i<10;i++){var m=new THREE.Mesh(bagGeo,bagMat);m.visible=false;group.add(m);bags.push(m);}
+
+  var target=0, openT=0, openTarget=0;
+
+  function layout(n){
+    var cols=Math.min(n,5), rows=Math.ceil(n/5), k=0;
+    for(var r=0;r<rows;r++){for(var c=0;c<cols;c++){
+      var b=bags[k]; if(!b) break;
+      var x=(c-(cols-1)/2)*0.32, z=(r-(rows-1)/2)*0.2;
+      b.position.set(x, boxH+1.15+r*0.1, z);
+      b.visible=true; b.userData.targetY=boxH-0.05+r*0.05; b.userData.delay=r*0.12+c*0.05;
+      k++;
+    }}
+    for(var j=n;j<10;j++){bags[j].visible=false;}
+  }
+
+  function setPack(n){
+    target=n;
+    for(var i=0;i<10;i++){bags[i].visible=false;}
+    openTarget = n>0?1:0;
+    if(n>0) layout(n);
+    document.querySelectorAll('#picks button').forEach(function(b){b.classList.toggle('on', +b.dataset.n===n);});
+    try{parent.postMessage({type:'skaker-pack',count:n},'*');}catch(e){}
+  }
+
+  document.getElementById('picks').addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(b) setPack(+b.dataset.n);
+  });
+  window.addEventListener('message',function(e){
+    var d=e.data;
+    if(d && d.type==='skaker-pack' && d.count!=null) setPack(+d.count);
+  });
+
+  setPack(3);
+
+  var t0=performance.now();
+  function tick(now){
+    var t=(now-t0)/1000;
+    openT += (openTarget-openT)*0.12;
+    lid.position.y = boxH+0.08 + openT*0.42 + Math.sin(t*1.6)*0.01;
+    lid.rotation.x = -openT*0.72;
+    lid.rotation.z = openT*0.06;
+    glow.material.opacity = openT*0.75;
+    group.rotation.y = Math.sin(t*0.5)*0.28;
+    bags.forEach(function(b){
+      if(!b.visible) return;
+      var ty=b.userData.targetY;
+      b.position.y += (ty-b.position.y)*0.1;
+      b.rotation.z += (0-b.rotation.z)*0.1;
+    });
+    renderer.render(scene,cam);
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener('resize',function(){
+    W=wrap.clientWidth; H=wrap.clientHeight;
+    cam.aspect=W/H; cam.updateProjectionMatrix(); renderer.setSize(W,H);
+  });
+})();
+</script>
+</body>
+</html>
