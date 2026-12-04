@@ -642,6 +642,7 @@ scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iter
 .box-frame{position:relative;z-index:2;width:100%;max-width:430px;height:100%;min-height:430px;border:0;background:transparent;display:block}
 .hero-visual{min-height:500px}
 .hero-visual .floating-sticker{z-index:1}
+.mobile-buybar.bar-off{display:none!important}
 .visual-caption{display:none}
 .hero-visual .floating-sticker,.hero-visual .orbit{pointer-events:none}
 @media(max-width:900px){.box-frame{min-height:360px;max-width:100%}.hero-visual{min-height:400px}}
@@ -672,6 +673,9 @@ scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iter
  if(plus)plus.addEventListener('click',function(){var i=idx(q);if(i<PACKS.length-1)render(PACKS[i+1])});
  addEventListener('message',function(e){var d=e.data;if(d&&d.type==='skaker-pack'&&PRICE[d.count])render(+d.count,true)});
  [].forEach.call(document.querySelectorAll('.hero-btn,.checkout-btn'),function(b){b.addEventListener('click',function(){location.href=STORE})});
+ var barWrap=document.querySelector('.mobile-buybar');
+ function barState(){if(!barWrap)return;var y=window.pageYOffset||document.documentElement.scrollTop;barWrap.classList.toggle('bar-off',y<300)}
+ addEventListener('scroll',barState,{passive:true});barState();
  var bar=document.querySelector('.mobile-buybar button');
  if(bar)bar.addEventListener('click',function(){var t=document.getElementById('offer');if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});
  render(3,true);
