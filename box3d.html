@@ -1,134 +1,121 @@
 <!doctype html>
-<html lang="ar">
-<head>
-<meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Skaker box 3D test</title>
+<title>Skaker box</title>
 <style>
-html,body{margin:0;background:#08070a;color:#f7f2ea;font-family:system-ui,sans-serif}
-#wrap{position:relative;width:100%;height:420px}
+html,body{margin:0;height:100%;background:transparent;color:#f7f2ea;font-family:'Space Grotesk','Cairo',system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+body{display:flex;flex-direction:column}
+#wrap{position:relative;width:100%;flex:1 1 auto;min-height:150px}
 canvas{display:block;width:100%;height:100%}
-#picks{display:flex;gap:8px;justify-content:center;padding:6px 0 14px}
-button{flex:1;max-width:96px;background:#0e0d11;color:#f7f2ea;border:1px solid #2a2630;border-radius:12px;padding:10px 6px;font-size:15px;font-weight:800;cursor:pointer}
-button.on{border-color:#ff5a1f;box-shadow:0 0 0 1px #ff5a1f,0 10px 24px #ff5a1f33}
-button small{display:block;font-size:9px;opacity:.5;font-weight:600;margin-top:2px}
-#hint{text-align:center;font-size:10px;opacity:.4;padding-bottom:8px}
-</style>
-</head>
-<body>
-<div id="wrap"></div>
+#msg{position:absolute;inset-inline:0;bottom:2px;text-align:center;font-size:12px;font-weight:800;letter-spacing:.14em;color:#ff5a1f;opacity:0;transition:opacity .4s}
+#picks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:6px 0 0;flex:0 0 auto}
+button{font-family:inherit;background:#0d0c10;color:#f7f2ea;border:1px solid #262230;border-radius:0;padding:10px 3px 9px;cursor:pointer;text-align:center;transition:.25s}
+button b{display:block;font:700 24px/1 'Space Grotesk',system-ui,sans-serif}
+button small{display:block;font-size:9px;letter-spacing:.1em;opacity:.45;margin:4px 0 5px}
+button em{font:700 14px 'Space Grotesk',system-ui,sans-serif;font-style:normal}
+button i{display:block;width:fit-content;margin:5px auto 0;font-style:normal;font-size:9px;font-weight:900;color:#052b16;background:linear-gradient(180deg,#5ff59b,#2fd873);border-radius:2px;padding:3px 7px;letter-spacing:0}
+button.on{background:#160f14;border-color:#ff5a1f;box-shadow:0 0 0 1px #ff5a1f,0 10px 26px #ff5a1f33;transform:translateY(-2px)}
+#hint{text-align:center;font-size:11px;font-weight:800;letter-spacing:.06em;padding:10px 0 4px;opacity:.9;flex:0 0 auto}
+#hint span{color:#ff5a1f}
+</style></head><body>
+<div id="wrap"><div id="msg"></div></div>
 <div id="picks">
-  <button data-n="1">1<small>كيس</small></button>
-  <button data-n="3">3<small>أكياس</small></button>
-  <button data-n="10">10<small>أكياس</small></button>
+<button data-n="1"><b>1</b><small>BAG</small><em>35</em></button>
+<button data-n="3"><b>3</b><small>BAGS</small><em>100</em><i>SAVE 5</i></button>
+<button data-n="10"><b>10</b><small>BAGS</small><em>300</em><i>SAVE 50</i></button>
 </div>
-<div id="hint">iframe inside Easy Orders · postMessage ready</div>
+<div id="hint"><span>Pick the same pack in the form below</span></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script>
 (function(){
-  var wrap=document.getElementById('wrap');
-  var W=wrap.clientWidth||360, H=wrap.clientHeight||420;
-  var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
-  renderer.setSize(W,H);
-  wrap.appendChild(renderer.domElement);
-
-  var scene=new THREE.Scene();
-  var cam=new THREE.PerspectiveCamera(38,W/H,0.1,100);
-  cam.position.set(3.1,2.5,4.3); cam.lookAt(0,0.5,0);
-
-  scene.add(new THREE.AmbientLight(0xffffff,0.55));
-  var d1=new THREE.DirectionalLight(0xff6a1a,1.5); d1.position.set(3,5,4); scene.add(d1);
-  var d2=new THREE.DirectionalLight(0xff2d6f,1.1); d2.position.set(-4,2,-3); scene.add(d2);
-  var p1=new THREE.PointLight(0xff5a1f,1.2,12); p1.position.set(0,1.2,0); scene.add(p1);
-
-  var black=new THREE.MeshStandardMaterial({color:0x0c0b0e,roughness:0.55,metalness:0.35});
-  var pink=new THREE.MeshStandardMaterial({color:0xff2d6f,roughness:0.4,metalness:0.2,emissive:0x4a0a20});
-  var orange=new THREE.MeshStandardMaterial({color:0xff5a1f,roughness:0.4,metalness:0.2,emissive:0x3a1200});
-
-  var group=new THREE.Group(); scene.add(group);
-
-  var boxW=1.3, boxH=0.95, boxD=1.0;
-  var body=new THREE.Mesh(new THREE.BoxGeometry(boxW,boxH,boxD),black);
-  body.position.y=boxH/2; group.add(body);
-
-  var rim=new THREE.Mesh(new THREE.BoxGeometry(boxW*1.02,0.06,boxD*1.02),orange);
-  rim.position.y=boxH; group.add(rim);
-
-  var lid=new THREE.Group();
-  var lidMesh=new THREE.Mesh(new THREE.BoxGeometry(boxW*1.03,0.12,boxD*1.03),black);
-  lid.add(lidMesh);
-  var t1=new THREE.Mesh(new THREE.BoxGeometry(0.14,0.14,boxD*1.05),pink); lid.add(t1);
-  var t2=new THREE.Mesh(new THREE.BoxGeometry(boxW*1.05,0.14,0.14),pink); lid.add(t2);
-  lid.position.set(0,boxH+0.08,0);
-  group.add(lid);
-
-  var glow=new THREE.Mesh(new THREE.PlaneGeometry(boxW*0.92,boxD*0.92),
-    new THREE.MeshBasicMaterial({color:0xff5a1f,transparent:true,opacity:0}));
-  glow.rotation.x=-Math.PI/2; glow.position.y=boxH-0.01; group.add(glow);
-
-  var bags=[]; var bagGeo=new THREE.BoxGeometry(0.3,0.42,0.14);
-  var bagMat=new THREE.MeshStandardMaterial({color:0xd8461a,roughness:0.6,emissive:0x2a0a00});
-  for(var i=0;i<10;i++){var m=new THREE.Mesh(bagGeo,bagMat);m.visible=false;group.add(m);bags.push(m);}
-
-  var target=0, openT=0, openTarget=0;
-
-  function layout(n){
-    var cols=Math.min(n,5), rows=Math.ceil(n/5), k=0;
-    for(var r=0;r<rows;r++){for(var c=0;c<cols;c++){
-      var b=bags[k]; if(!b) break;
-      var x=(c-(cols-1)/2)*0.32, z=(r-(rows-1)/2)*0.2;
-      b.position.set(x, boxH+1.15+r*0.1, z);
-      b.visible=true; b.userData.targetY=boxH-0.05+r*0.05; b.userData.delay=r*0.12+c*0.05;
-      k++;
-    }}
-    for(var j=n;j<10;j++){bags[j].visible=false;}
+var wrap=document.getElementById('wrap'),msg=document.getElementById('msg');
+var W=wrap.clientWidth,H=wrap.clientHeight;
+var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(W,H);wrap.insertBefore(renderer.domElement,msg);
+var scene=new THREE.Scene();
+var cam=new THREE.PerspectiveCamera(38,W/H,.1,100);cam.position.set(2.15,1.95,4.75);cam.lookAt(0,1.22,0);
+scene.add(new THREE.AmbientLight(0xffffff,.72));
+var d1=new THREE.DirectionalLight(0xffb070,1.45);d1.position.set(3,5,4);scene.add(d1);
+var d2=new THREE.DirectionalLight(0xff2d6f,1);d2.position.set(-4,2,-3);scene.add(d2);
+var pl=new THREE.PointLight(0xff5a1f,1.5,8);pl.position.set(0,1.5,0);scene.add(pl);
+var black=new THREE.MeshStandardMaterial({color:0x14111a,roughness:.5,metalness:.4});
+var pink=new THREE.MeshStandardMaterial({color:0xff2d6f,roughness:.4,emissive:0x4a0a20});
+var orange=new THREE.MeshStandardMaterial({color:0xff5a1f,roughness:.4,emissive:0x3a1200});
+var g=new THREE.Group();scene.add(g);
+var bw=1.6,bh=1.05,bd=1.15;
+var body=new THREE.Mesh(new THREE.BoxGeometry(bw,bh,bd),black);body.position.y=bh/2;g.add(body);
+var cav=new THREE.Mesh(new THREE.PlaneGeometry(bw*.92,bd*.92),new THREE.MeshBasicMaterial({color:0x1a0904}));
+cav.rotation.x=-Math.PI/2;cav.position.y=bh+.004;g.add(cav);
+var rh=.075,rw=.07;
+function bar(w,d,x,z){var m=new THREE.Mesh(new THREE.BoxGeometry(w,rh,d),orange);m.position.set(x,bh,z);g.add(m)}
+bar(bw*1.03,rw,0,bd/2);bar(bw*1.03,rw,0,-bd/2);bar(rw,bd*1.03,bw/2,0);bar(rw,bd*1.03,-bw/2,0);
+var tp=new THREE.Mesh(new THREE.BoxGeometry(.17,bh+.02,.02),pink);tp.position.set(0,bh/2,bd/2+.011);g.add(tp);
+var lidP=new THREE.Group();lidP.position.set(0,bh+.07,-bd/2);g.add(lidP);
+var lm=new THREE.Mesh(new THREE.BoxGeometry(bw*1.04,.12,bd*1.04),black);lm.position.z=bd/2;lidP.add(lm);
+var t1=new THREE.Mesh(new THREE.BoxGeometry(.17,.14,bd*1.06),pink);t1.position.z=bd/2;lidP.add(t1);
+var t2=new THREE.Mesh(new THREE.BoxGeometry(bw*1.06,.14,.17),pink);t2.position.z=bd/2;lidP.add(t2);
+var glow=new THREE.Mesh(new THREE.PlaneGeometry(bw*.72,bd*.72),new THREE.MeshBasicMaterial({color:0xff5a1f,transparent:true,opacity:0}));
+glow.rotation.x=-Math.PI/2;glow.position.y=bh+.012;g.add(glow);
+var BAGURL='https://skaker-shop-preview.github.io/cheetos-landing/images/cheetos-product.png';
+var tex=new THREE.TextureLoader().load(BAGURL);
+tex.repeat.set(422/900,466/900);tex.offset.set(239/900,1-682/900);
+var geo=new THREE.PlaneGeometry(.45,.50);
+var bagMat=new THREE.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.4,side:THREE.DoubleSide,roughness:.6,metalness:0});
+var bags=[];for(var k=0;k<10;k++){var m=new THREE.Mesh(geo,bagMat);m.visible=false;g.add(m);bags.push(m);}
+var openT=0,openG=0,count=0,tstart=0,hitT=-9;
+function layout(n){
+ var sc=n===1?1.3:n===3?.98:.56,cols=n===1?1:n===3?3:5,rows=Math.ceil(n/cols),idx=0;
+ for(var r=0;r<rows;r++)for(var c=0;c<cols&&idx<n;c++,idx++){
+  var b=bags[idx],sp=n===3?.45:.27;
+  b.scale.setScalar(sc);
+  b.userData.x=(c-(cols-1)/2)*sp;
+  b.userData.z=n===10?(r-.5)*.34:0;
+  b.userData.ty=bh+(n===10?(r===0?.2:.04):.09);
+  b.userData.delay=(r*cols+c)*.085;
+  b.position.set(b.userData.x,bh+1.15+(idx%3)*.06,b.userData.z);
+  b.rotation.set((Math.random()-.5)*.25,(Math.random()-.5)*.5,(Math.random()-.5)*.6);
+  b.userData.vy=0;b.userData.rz=(Math.random()-.5)*.12;b.visible=true;
+ }
+ for(var j=n;j<10;j++)bags[j].visible=false;
+}
+var labels={1:'1 BAG IN THE BOX',3:'3 BAGS IN THE BOX',10:'10 BAGS IN THE BOX'};
+function setPack(n){
+ if(n===count&&tstart){return}
+ count=n;tstart=performance.now();openG=1;layout(n);
+ [].forEach.call(document.querySelectorAll('button'),function(b){b.classList.toggle('on',+b.dataset.n===n)});
+ msg.textContent=labels[n];msg.style.opacity=1;
+ if(window.parent!==window){try{parent.postMessage({type:'skaker-pack',count:n},'*')}catch(e){}}
+}
+document.getElementById('picks').addEventListener('click',function(e){var b=e.target.closest('button');if(b)setPack(+b.dataset.n)});
+addEventListener('message',function(e){
+ if(e.source===window)return;
+ var d=e.data;if(d&&d.type==='skaker-pack'&&d.count)setPack(+d.count);
+});
+var t0=performance.now();
+function tick(now){
+ var t=(now-t0)/1000,since=(now-tstart)/1000,dt=Math.min((now-(window.__l||now))/16.67,25);window.__l=now;
+ openT+=(openG-openT)*Math.min(1,.1*dt);
+ lidP.rotation.x=-openT*1.95;
+ glow.material.opacity=openT*.22;
+ g.rotation.y=Math.sin(t*.42)*.3-.1;
+ var hit=since-hitT;
+ g.position.y=hit>=0&&hit<.35?-.045*Math.sin(hit/.35*Math.PI):0;
+ bags.forEach(function(b){
+  if(!b.visible)return;var u=b.userData;
+  if(since<u.delay+.12)return;
+  u.vy-=.0075*dt;b.position.y+=u.vy*dt;
+  if(b.position.y<u.ty){
+   b.position.y=u.ty;
+   if(u.vy<-.14){u.vy=-u.vy*.26;}else{u.vy=0;if(hitT<since-1){hitT=since;}}
   }
-
-  function setPack(n){
-    target=n;
-    for(var i=0;i<10;i++){bags[i].visible=false;}
-    openTarget = n>0?1:0;
-    if(n>0) layout(n);
-    document.querySelectorAll('#picks button').forEach(function(b){b.classList.toggle('on', +b.dataset.n===n);});
-    try{parent.postMessage({type:'skaker-pack',count:n},'*');}catch(e){}
-  }
-
-  document.getElementById('picks').addEventListener('click',function(e){
-    var b=e.target.closest('button'); if(b) setPack(+b.dataset.n);
-  });
-  window.addEventListener('message',function(e){
-    var d=e.data;
-    if(d && d.type==='skaker-pack' && d.count!=null) setPack(+d.count);
-  });
-
-  setPack(3);
-
-  var t0=performance.now();
-  function tick(now){
-    var t=(now-t0)/1000;
-    openT += (openTarget-openT)*0.12;
-    lid.position.y = boxH+0.08 + openT*0.42 + Math.sin(t*1.6)*0.01;
-    lid.rotation.x = -openT*0.72;
-    lid.rotation.z = openT*0.06;
-    glow.material.opacity = openT*0.75;
-    group.rotation.y = Math.sin(t*0.5)*0.28;
-    bags.forEach(function(b){
-      if(!b.visible) return;
-      var ty=b.userData.targetY;
-      b.position.y += (ty-b.position.y)*0.1;
-      b.rotation.z += (0-b.rotation.z)*0.1;
-    });
-    renderer.render(scene,cam);
-    requestAnimationFrame(tick);
-  }
-  requestAnimationFrame(tick);
-
-  window.addEventListener('resize',function(){
-    W=wrap.clientWidth; H=wrap.clientHeight;
-    cam.aspect=W/H; cam.updateProjectionMatrix(); renderer.setSize(W,H);
-  });
+  b.rotation.z+=(u.rz-b.rotation.z)*Math.min(1,.08*dt);
+  b.rotation.x+=(0-b.rotation.x)*Math.min(1,.1*dt);
+  b.rotation.y+=(0-b.rotation.y)*Math.min(1,.06*dt);
+ });
+ renderer.render(scene,cam);requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+addEventListener('resize',function(){W=wrap.clientWidth;H=wrap.clientHeight;cam.aspect=W/H;cam.updateProjectionMatrix();renderer.setSize(W,H)});
+setPack(3);
 })();
-</script>
-</body>
-</html>
+</script></body></html>
